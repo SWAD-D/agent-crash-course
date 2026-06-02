@@ -1,0 +1,28 @@
+# Secrets — never commit these
+.env
+credentials.json
+token.json
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+dist/
+build/
+
+# Agent outputs (local only)
+output/
+digests/
+session_prep.md
+weekly_review_*.md
+research_report.md
+*_recap.md
+campaign_notes/npcs/
+
+# OS
+.DS_Store
+Thumbs.db

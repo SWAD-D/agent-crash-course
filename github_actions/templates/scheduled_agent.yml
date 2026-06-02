@@ -1,0 +1,65 @@
+# TEMPLATE — NOT ACTIVE
+# To enable: remove the `if: false` guard on the job and move to .github/workflows/
+#
+# Weekly Email Digest Agent
+# Runs every Monday at 8:00 AM UTC and outputs a digest to the repo.
+
+name: Weekly Email Digest (TEMPLATE)
+
+on:
+  schedule:
+    - cron: '0 8 * * 1'   # Monday 8am UTC
+  workflow_dispatch:        # also runnable manually via GitHub UI
+
+jobs:
+  email-digest:
+    # REMOVE THIS LINE to enable the schedule
+    if: false
+
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # needed to commit digest back to repo
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          pip install anthropic python-dotenv \
+            google-auth google-auth-oauthlib \
+            google-auth-httplib2 google-api-python-client
+
+      - name: Restore Gmail token from secret
+        run: |
+          echo "${{ secrets.GMAIL_TOKEN }}" | base64 -d > token.json
+          echo "${{ secrets.GMAIL_CREDENTIALS }}" | base64 -d > credentials.json
+
+      - name: Run digest agent
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_KEY }}
+          GMAIL_TOKEN_PATH: ./token.json
+          GMAIL_CREDENTIALS_PATH: ./credentials.json
+        run: |
+          mkdir -p digests
+          python examples/gmail/daily_digest_agent.py > digests/digest-$(date +%Y-%m-%d).md
+
+      - name: Commit digest to repo
+        run: |
+          git config user.name "digest-agent"
+          git config user.email "agent@noreply.github.com"
+          git add digests/
+          git diff --staged --quiet || \
+            git commit -m "agent: email digest $(date +%Y-%m-%d)" && git push
+
+      - name: Upload digest as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: email-digest-${{ github.run_id }}
+          path: digests/
+          retention-days: 30
